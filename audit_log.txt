@@ -1,0 +1,207 @@
+
+ _______  __   __  ______    _______  ___        _______  ______    _______  __   __  ___   __   __  _______ 
+|   _   ||  | |  ||    _ |  |   _   ||   |      |   _   ||    _ |  |       ||  | |  ||   | |  | |  ||       |
+|  |_|  ||  | |  ||   | ||  |  |_|  ||   |      |  |_|  ||   | ||  |       ||  |_|  ||   | |  |_|  ||    ___|
+|       ||  |_|  ||   |_||_ |       ||   |      |       ||   |_||_ |       ||       ||   | |       ||   |___ 
+|       ||       ||    __  ||       ||   |___   |       ||    __  ||      _||       ||   | |       ||    ___|
+|   _   ||       ||   |  | ||   _   ||       |  |   _   ||   |  | ||     |_ |   _   ||   |  |     | |   |___ 
+|__| |__||_______||___|  |_||__| |__||_______|  |__| |__||___|  |_||_______||__| |__||___|   |___|  |_______|
+
+              SONIC ARCHIVAL & TRANSCRIPTION TOOLKIT
+
+----------------------------------------------------------------------
+  NOTICE: Aural Archive is for personal and research use with content
+  you have the legal right to access. Respect all copyrights.
+----------------------------------------------------------------------
+
+[READY] Preparing dataset for target: weaponized_autism
+Source: 1 files from voice-clone-target
+  [SEARCH] Analyzing silence in: Can Weaponized Autism Outsmart Military Drones_.wav
+  [WARN] No silence detected. Falling back to fixed-length segments.
+  [FFMPEG] Exporting segment 1/58...
+  [FFMPEG] Exporting segment 2/58...
+  [FFMPEG] Exporting segment 3/58...
+  [FFMPEG] Exporting segment 4/58...
+  [FFMPEG] Exporting segment 5/58...
+  [FFMPEG] Exporting segment 6/58...
+  [FFMPEG] Exporting segment 7/58...
+  [FFMPEG] Exporting segment 8/58...
+  [FFMPEG] Exporting segment 9/58...
+  [FFMPEG] Exporting segment 10/58...
+  [FFMPEG] Exporting segment 11/58...
+  [FFMPEG] Exporting segment 12/58...
+  [FFMPEG] Exporting segment 13/58...
+  [FFMPEG] Exporting segment 14/58...
+  [FFMPEG] Exporting segment 15/58...
+  [FFMPEG] Exporting segment 16/58...
+  [FFMPEG] Exporting segment 17/58...
+  [FFMPEG] Exporting segment 18/58...
+  [FFMPEG] Exporting segment 19/58...
+  [FFMPEG] Exporting segment 20/58...
+  [FFMPEG] Exporting segment 21/58...
+  [FFMPEG] Exporting segment 22/58...
+  [FFMPEG] Exporting segment 23/58...
+  [FFMPEG] Exporting segment 24/58...
+  [FFMPEG] Exporting segment 25/58...
+  [FFMPEG] Exporting segment 26/58...
+  [FFMPEG] Exporting segment 27/58...
+  [FFMPEG] Exporting segment 28/58...
+  [FFMPEG] Exporting segment 29/58...
+  [FFMPEG] Exporting segment 30/58...
+  [FFMPEG] Exporting segment 31/58...
+  [FFMPEG] Exporting segment 32/58...
+  [FFMPEG] Exporting segment 33/58...
+  [FFMPEG] Exporting segment 34/58...
+  [FFMPEG] Exporting segment 35/58...
+  [FFMPEG] Exporting segment 36/58...
+  [FFMPEG] Exporting segment 37/58...
+  [FFMPEG] Exporting segment 38/58...
+  [FFMPEG] Exporting segment 39/58...
+  [FFMPEG] Exporting segment 40/58...
+  [FFMPEG] Exporting segment 41/58...
+  [FFMPEG] Exporting segment 42/58...
+  [FFMPEG] Exporting segment 43/58...
+  [FFMPEG] Exporting segment 44/58...
+  [FFMPEG] Exporting segment 45/58...
+  [FFMPEG] Exporting segment 46/58...
+  [FFMPEG] Exporting segment 47/58...
+  [FFMPEG] Exporting segment 48/58...
+  [FFMPEG] Exporting segment 49/58...
+  [FFMPEG] Exporting segment 50/58...
+  [FFMPEG] Exporting segment 51/58...
+  [FFMPEG] Exporting segment 52/58...
+  [FFMPEG] Exporting segment 53/58...
+  [FFMPEG] Exporting segment 54/58...
+  [FFMPEG] Exporting segment 55/58...
+  [FFMPEG] Exporting segment 56/58...
+  [FFMPEG] Exporting segment 57/58...
+  [FFMPEG] Exporting segment 58/58...
+
+[DONE] Slicing complete. Starting audit phase...
+======================================================================
+  AURAL ARCHIVE - DATASET AUDIT
+  Target: weaponized_autism
+  Model: whisper-base
+======================================================================
+  [1/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0000.wav
+     [REJECTED] Too short/Empty transcript | Text: ""
+  [2/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0001.wav
+     [REJECTED] Too short/Empty transcript | Text: ""
+  [3/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0002.wav
+     [REJECTED] Too short/Empty transcript | Text: ""
+  [4/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0003.wav
+     [ACCEPTED] "Hey everybody, hi, we're back for the sequel because I smash..."
+  [5/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0004.wav
+     [ACCEPTED] "Warfare. Guys this is Trey, he's my dad. Trey owns Ecomav. E..."
+  [6/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0005.wav
+     [ACCEPTED] "technology company, we provide the auto pilot for the US mil..."
+  [7/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0006.wav
+     [ACCEPTED] "It's the first line, this is the first line, this is saving ..."
+  [8/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0007.wav
+     [ACCEPTED] "Trying to make up her lost time. Yeah, but anyways, I'm kind..."
+  [9/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0008.wav
+     [ACCEPTED] "the shotgun. I've seen her shoot she can't do it. I can do i..."
+  [10/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0009.wav
+     [ACCEPTED] "Can I borrow a buck? I pad! Why are they 15 grand? Here's wh..."
+  [11/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0010.wav
+     [ACCEPTED] "and the controller so that you can control this off your bod..."
+  [12/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0011.wav
+     [ACCEPTED] "See, unjamable. Get a clip of the cereal number real quick. ..."
+  [13/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0012.wav
+     [ACCEPTED] "Oh, and we have Christian, drone operator Christian. What's ..."
+  [14/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0013.wav
+     [ACCEPTED] "real grenade. It's not grenades. Hey, that again. Christian,..."
+  [15/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0014.wav
+     [ACCEPTED] "Genesis Gen 12, this is a tactical shotgun, and we're gonna ..."
+  [16/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0015.wav
+     [ACCEPTED] "This is called military deception, okay? It's the thing we l..."
+  [17/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0016.wav
+     [ACCEPTED] "the enemy. We're making him think that he's up against nothi..."
+  [18/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0017.wav
+     [ACCEPTED] "Did I shoot it twice? Get away from me. Get back off my spre..."
+  [19/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0018.wav
+     [ACCEPTED] "I shot that clay three times and it hit the clay all three t..."
+  [20/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0019.wav
+     [ACCEPTED] "Funny. Um, I don't know why the cameraman stopped the record..."
+  [21/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0020.wav
+     [ACCEPTED] "of the clay, same as I'm going to do with the drone, right? ..."
+  [22/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0021.wav
+     [ACCEPTED] "Did you see that? I got them all...."
+  [23/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0022.wav
+     [ACCEPTED] "Dan doesn't know how to throw clay so I'm gonna throw them m..."
+  [24/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0023.wav
+     [ACCEPTED] "Oh Was that a purpose..."
+  [25/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0024.wav
+     [ACCEPTED] "Actually guys just because I know my dad watches my videos I..."
+  [26/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0025.wav
+     [ACCEPTED] "I got them both. Did you see that? All right, so we got in s..."
+  [27/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0026.wav
+     [ACCEPTED] "with the clays, I think that's... Oh, oh, oh, oh, oh, oh, oh..."
+  [28/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0027.wav
+     [ACCEPTED] "on how to make sure I don't get out of the deer. Because our..."
+  [29/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0028.wav
+     [ACCEPTED] "I mean, bone. I mean, bone. Fuck. I mean, drone. She's about..."
+  [30/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0029.wav
+     [ACCEPTED] "It's just coming right over brief. We're gonna fly in a figu..."
+  [31/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0030.wav
+     [ACCEPTED] "No, what did you say? We're gonna come drop a grenade on you..."
+  [32/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0031.wav
+     [ACCEPTED] "That doesn't matter. We're not gonna do that. There was no t..."
+  [33/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0032.wav
+     [ACCEPTED] "Okay, so before we jump into the Genesis, I want to make thi..."
+  [34/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0033.wav
+     [ACCEPTED] "Sometimes you're only gonna have a block 48...."
+  [35/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0034.wav
+     [ACCEPTED] "I just want to say if you guys could see that group, Haley w..."
+  [36/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0035.wav
+     [ACCEPTED] "guys we're running the chocolatey crumble fuck today. Now we..."
+  [37/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0036.wav
+     [ACCEPTED] "Miss miss miss miss miss What happened my ears are again. Oh..."
+  [38/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0037.wav
+     [ACCEPTED] "Come here, come here! Oh! It's arms are bent! Was that you? ..."
+  [39/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0038.wav
+     [ACCEPTED] "I knew I could do it. I wasn't worried about it. I'm gonna c..."
+  [40/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0039.wav
+     [ACCEPTED] "$2. You want two Abraham Lincoln's? You want Benjamin Frankl..."
+  [41/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0040.wav
+     [ACCEPTED] "back to the video but he took off like he always does fuckin..."
+  [42/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0041.wav
+     [ACCEPTED] "bloat to smithereens. Infinite money hack. Dad, hey back! Al..."
+  [43/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0042.wav
+     [ACCEPTED] "I'm done you would have been out $60,000 I knew we weren't f..."
+  [44/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0043.wav
+     [ACCEPTED] "You shoot Jones like a girl. I am a girl All right, all the ..."
+  [45/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0044.wav
+     [ACCEPTED] "This ship PMO dude, I don't have the money to pay you Trace ..."
+  [46/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0045.wav
+     [ACCEPTED] "Let's double the ante here. Let's put a frag on this and let..."
+  [47/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0046.wav
+     [ACCEPTED] "when she goes to reload. Or magazines. Christian has a frag ..."
+  [48/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0047.wav
+     [ACCEPTED] "Oh shit, I'm on the way. Oh you dead drop. Oh!..."
+  [49/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0048.wav
+     [ACCEPTED] "You dropped it really good But that was a really good drop k..."
+  [50/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0049.wav
+     [ACCEPTED] "Christian, bring it closer. Please, bring it closer. That's ..."
+  [51/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0050.wav
+     [ACCEPTED] "Christians just fly it a little bit closer. They're shooters..."
+  [52/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0051.wav
+     [ACCEPTED] "It's still just as effective. Christian, come here. What up?..."
+  [53/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0052.wav
+     [ACCEPTED] "We know I'm not even worried about this because I'm most lik..."
+  [54/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0053.wav
+     [ACCEPTED] "You're gonna need some replacement parts. I got oh shit you ..."
+  [55/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0054.wav
+     [ACCEPTED] "This is glitching though. You need to patch this tray. You n..."
+  [56/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0055.wav
+     [ACCEPTED] "So, these things are moving a lot faster than I realized, I ..."
+  [57/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0056.wav
+     [ACCEPTED] "fly a drone in combat. So 40 to 60 yards away from them, whi..."
+  [58/58] Auditing: Can Weaponized Autism Outsmart Military Drones__0057.wav
+     [ACCEPTED] "We didn't try to make it some easy, yes of course she's gonn..."
+
+======================================================================
+  AUDIT COMPLETE
+  Accepted: 55  |  Rejected: 3
+  Metadata saved to: C:\Users\ericr\source\repos\media-harvest\projects\voice-clone-target\datasets\weaponized_autism\metadata.csv
+======================================================================

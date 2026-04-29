@@ -137,3 +137,6 @@ def get_project_manifest_file(project_name: str) -> Path:
 def get_project_transcripts_file(project_name: str) -> Path:
     """Return path to the project's transcript manifest."""
     return get_project_output_dir(project_name) / "transcripts.json"
+def get_project_datasets_dir(project_name: str) -> Path:
+    """Return the datasets/ directory for target-specific voice data."""
+    return get_project_dir(project_name) / "datasets"

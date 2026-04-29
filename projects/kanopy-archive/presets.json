@@ -1,0 +1,30 @@
+{
+  "categories": {
+    "01_field_recordings": {
+      "label": "Field Recordings",
+      "description": "Environmental audio, site recordings, and found sound.",
+      "search_terms": [
+        "field recording nature",
+        "urban ambient atmosphere"
+      ],
+      "keywords": [
+        "ambient",
+        "field",
+        "atmosphere"
+      ]
+    },
+    "02_archival_sources": {
+      "label": "Archival Sources",
+      "description": "Historical broadcasts, oral histories, and public domain archives.",
+      "search_terms": [
+        "archival interview audio",
+        "historical radio broadcast"
+      ],
+      "keywords": [
+        "archive",
+        "history",
+        "speech"
+      ]
+    }
+  }
+}

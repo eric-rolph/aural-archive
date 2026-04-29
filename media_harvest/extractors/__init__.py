@@ -11,10 +11,12 @@ generic last).
 from .base import BaseExtractor
 from .generic import GenericExtractor
 from .youtube import YouTubeExtractor
+from .kanopy import KanopyExtractor
 
 # Registry — ordered by specificity (most specific first, generic last)
 _EXTRACTORS: list[BaseExtractor] = [
     YouTubeExtractor(),
+    KanopyExtractor(),
     GenericExtractor(),     # always last — matches any URL
 ]
 

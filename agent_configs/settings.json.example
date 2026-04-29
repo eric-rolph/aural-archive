@@ -1,0 +1,8 @@
+{
+    "// Note": "Copy these properties into your workspace or user .vscode/settings.json to enable Agent Mode.",
+    "antigravity.agent.primaryModel": "local/nemotron-super-120b",
+    "antigravity.agent.fallbackModel": "gemini-3.1-pro-high",
+    "nemo.runtime.vram_limit": "28GB",
+    "nemo.runtime.allow_system_ram_spill": true,
+    "nemo.openshell.enforce_sandbox": "strict"
+}

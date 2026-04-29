@@ -1,0 +1,27 @@
+# Nemotron-3-Super 120B (A12B) Optimized for RTX 5090
+FROM nemotron-3-super:120b-q4_K_M
+
+# GPU OFFLOADING (RTX 5090 32GB)
+# We offload roughly 55% of the layers to GPU to leave 
+# room for the massive KV Cache required by NemoClaw agents.
+PARAMETER num_gpu 62
+PARAMETER num_thread 16
+PARAMETER num_ctx 32768
+
+# MOE SPECIFIC TUNING
+# Optimizing for the 12B active parameter forward pass
+PARAMETER num_batch 512
+PARAMETER f16_kv true
+
+# SYSTEM INSTRUCTIONS FOR NEMOCLAW
+SYSTEM """
+You are a NemoClaw Agent operating on a high-end Blackwell system. 
+You have direct access to the OpenShell sandbox.
+1. Prioritize local tool execution via NVIDIA Agent Toolkit.
+2. If a task requires >32k context, notify the user to trigger 'VRAM-Spill' mode.
+3. Your identity is 'Super-Claw-5090'.
+"""
+
+# SAFETY GUARDRAILS (OpenShell Integration)
+PARAMETER stop "Observation:"
+PARAMETER stop "Thought:"

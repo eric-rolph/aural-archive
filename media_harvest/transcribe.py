@@ -116,7 +116,13 @@ def transcribe_with_whisper(audio_path: str, model_size: str = "base", diarize: 
     start = time.time()
 
     model = whisper.load_model(model_size)
-    result = model.transcribe(str(audio_path), verbose=False)
+    result = model.transcribe(
+        str(audio_path),
+        verbose=False,
+        initial_prompt="A documentary film with environmental sounds and multi-language speech including English and Hindi.",
+        condition_on_previous_text=False,
+        temperature=0.0
+    )
 
     elapsed = time.time() - start
     text = result["text"].strip()
@@ -266,7 +272,13 @@ def batch_transcribe(project: str, model_size: str = "base",
         # Transcribe
         print(f"  🎙  Transcribing: {audio_path.name}")
         start = time.time()
-        result = model.transcribe(str(audio_path), verbose=False)
+        result = model.transcribe(
+            str(audio_path),
+            verbose=False,
+            initial_prompt="A documentary film with environmental sounds and multi-language speech including English and Hindi.",
+            condition_on_previous_text=False,
+            temperature=0.0
+        )
         elapsed = time.time() - start
 
         text = result["text"].strip()

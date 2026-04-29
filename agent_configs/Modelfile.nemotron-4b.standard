@@ -1,0 +1,22 @@
+# Nemotron-3-Nano 4B (Small Engine) Optimized for 8GB-12GB VRAM
+FROM nemotron-3-nano:4b
+
+# FULL GPU OFFLOADING
+# For smaller models, we aim for 100% VRAM residence to maintain zero-latency
+# tool execution loops.
+PARAMETER num_gpu 99
+PARAMETER num_thread 8
+PARAMETER num_ctx 16384
+
+# SYSTEM INSTRUCTIONS
+SYSTEM """
+You are a NemoClaw Agent operating on a standard desktop system. 
+You prioritize fast, local tool execution.
+1. Use your sandbox to verify all code changes.
+2. If a task requires more context than 16k, warn the user.
+3. Your identity is 'Standard-Claw'.
+"""
+
+# SAFETY GUARDRAILS
+PARAMETER stop "Observation:"
+PARAMETER stop "Thought:"

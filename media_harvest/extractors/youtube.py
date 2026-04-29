@@ -40,12 +40,12 @@ class YouTubeExtractor(BaseExtractor):
             "--dump-json",
             "--no-download",
             "--no-playlist",
-            "--user-agent", headers["User-Agent"],
+            # "--user-agent", headers["User-Agent"], # Removed to improve reliability
             url,
         ]
-        for key, val in headers.items():
-            if key != "User-Agent":
-                cmd.extend(["--add-header", f"{key}:{val}"])
+        # for key, val in headers.items():
+        #     if key != "User-Agent":
+        #         cmd.extend(["--add-header", f"{key}:{val}"])
 
         result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
 
@@ -98,13 +98,13 @@ class YouTubeExtractor(BaseExtractor):
             "-o", tmp_template,
             "--no-overwrites",
             "--write-info-json",           # generate sidecar metadata
-            "--user-agent", headers["User-Agent"],
+            # "--user-agent", headers["User-Agent"],
             url,
         ]
-        # Add rotated headers
-        for key, val in headers.items():
-            if key != "User-Agent":
-                cmd_dl.extend(["--add-header", f"{key}:{val}"])
+        # # Add rotated headers
+        # for key, val in headers.items():
+        #     if key != "User-Agent":
+        #         cmd_dl.extend(["--add-header", f"{key}:{val}"])
 
         if extra_args:
             cmd_dl.extend(extra_args)
@@ -124,12 +124,12 @@ class YouTubeExtractor(BaseExtractor):
                 "-o", tmp_template,
                 "--no-overwrites",
                 "--write-info-json",
-                "--user-agent", headers["User-Agent"],
+                # "--user-agent", headers["User-Agent"],
                 url,
             ]
-            for key, val in headers.items():
-                if key != "User-Agent":
-                    cmd_dl_fb.extend(["--add-header", f"{key}:{val}"])
+            # for key, val in headers.items():
+            #     if key != "User-Agent":
+            #         cmd_dl_fb.extend(["--add-header", f"{key}:{val}"])
 
             dl_result = subprocess.run(cmd_dl_fb, capture_output=True, text=True, encoding="utf-8")
             if dl_result.returncode != 0:

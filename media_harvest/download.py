@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 from . import config
-from .extractors import get_extractor
+from .plugins.base_extractor import BaseExtractor
 from .headers import get_random_headers
 from .state import StateManager
 from .utils import sanitize_filename, format_duration
@@ -129,13 +129,24 @@ def download_and_convert(
     bit_depth: int = 16,
     title_hint: str = "",
     output_format: str = "wav",
+    browser: str | None = None,
+    stream_url: str | None = None,
 ) -> dict | None:
     """
     Acquire audio from *url* via the best-matching extractor.
     Returns a manifest entry dict on success, or None on failure.
     """
-    extractor = get_extractor(url)
-    print(f"  🔌  Using extractor: {extractor.name}")
+    extractor = BaseExtractor.get_plugin(url)
+    if not extractor:
+        print(f"  ✗  No extractor found for: {url}")
+        return None
+    print(f"  🔌  Using plugin: {extractor.name}")
+    extra_args = []
+    if browser:
+        extra_args.extend(["--cookies-from-browser", browser])
+    if stream_url:
+        extra_args.extend(["--stream-url", stream_url])
+
     return extractor.download(
         url=url,
         output_dir=output_dir,
@@ -143,6 +154,7 @@ def download_and_convert(
         bit_depth=bit_depth,
         output_format=output_format,
         title_hint=title_hint,
+        extra_args=extra_args,
     )
 
 
@@ -152,7 +164,7 @@ def download_and_convert(
 
 def mode_search(project: str, presets: dict, category: str | None,
                 max_results: int, max_duration: int, sample_rate: int,
-                bit_depth: int, dry_run: bool):
+                bit_depth: int, dry_run: bool, browser: str | None = None):
     """Interactive search mode: show results, let user pick."""
     cats = [category] if category else get_category_ids(presets)
 
@@ -213,12 +225,14 @@ def mode_search(project: str, presets: dict, category: str | None,
                     print(f"  ⏭  Already completed: {r['title']}")
                     continue
 
-                state.start_job(r["url"], extractor=get_extractor(r["url"]).name)
+                extractor = BaseExtractor.get_plugin(r["url"])
+                state.start_job(r["url"], extractor=extractor.name if extractor else "unknown")
                 entry = download_and_convert(
                     r["url"], out_dir,
                     sample_rate=sample_rate,
                     bit_depth=bit_depth,
                     title_hint=r["title"],
+                    browser=browser,
                 )
                 if entry:
                     entry["category"] = cat_id
@@ -231,7 +245,8 @@ def mode_search(project: str, presets: dict, category: str | None,
 
 def mode_batch(project: str, presets: dict, category: str | None,
                max_results: int, max_duration: int, sample_rate: int,
-               bit_depth: int, dry_run: bool, retry_failed: bool = False):
+               bit_depth: int, dry_run: bool, retry_failed: bool = False,
+               browser: str | None = None):
     """Batch mode: auto-acquire top N results for each search term."""
     cats = [category] if category else get_category_ids(presets)
     manifest = load_manifest(project)
@@ -279,14 +294,15 @@ def mode_batch(project: str, presets: dict, category: str | None,
                         state.complete_job(url, result_file="manifest-legacy")
                         continue
 
-                    extractor = get_extractor(url)
-                    state.start_job(url, extractor=extractor.name)
+                    extractor = BaseExtractor.get_plugin(url)
+                    state.start_job(url, extractor=extractor.name if extractor else "unknown")
 
                     entry = download_and_convert(
                         url, out_dir,
                         sample_rate=sample_rate,
                         bit_depth=bit_depth,
                         title_hint=r["title"],
+                        browser=browser,
                     )
                     if entry:
                         entry["category"] = cat_id
@@ -306,7 +322,8 @@ def mode_batch(project: str, presets: dict, category: str | None,
 
 
 def mode_url(project: str, presets: dict, url: str, category: str,
-             sample_rate: int, bit_depth: int, dry_run: bool):
+             sample_rate: int, bit_depth: int, dry_run: bool,
+             browser: str | None = None, stream_url: str | None = None):
     """Download a single URL to a specific category."""
     if not category:
         cat_ids = get_category_ids(presets)
@@ -332,13 +349,15 @@ def mode_url(project: str, presets: dict, url: str, category: str,
             print(f"  ⏭  Already completed: {url}")
             return
 
-        extractor = get_extractor(url)
-        state.start_job(url, extractor=extractor.name)
+        extractor = BaseExtractor.get_plugin(url)
+        state.start_job(url, extractor=extractor.name if extractor else "unknown")
 
         entry = download_and_convert(
             url, out_dir,
             sample_rate=sample_rate,
             bit_depth=bit_depth,
+            browser=browser,
+            stream_url=stream_url,
         )
         if entry:
             entry["category"] = category

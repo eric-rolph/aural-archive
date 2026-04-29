@@ -23,7 +23,21 @@ from .download import (
 )
 from .transcribe import batch_transcribe, load_transcripts
 from .extract import run_extraction
+from .dataset import prepare_target, audit_dataset
 from .state import StateManager
+import importlib
+import pkgutil
+
+# Dynamically load extractors from plugins/
+loaded_plugins = []
+plugins_dir = Path(__file__).parent / "plugins"
+if plugins_dir.exists():
+    for (_, name, _) in pkgutil.iter_modules([str(plugins_dir)]):
+        mod = importlib.import_module(f".plugins.{name}", package="media_harvest")
+        for attr in dir(mod):
+            cls = getattr(mod, attr)
+            if isinstance(cls, type) and cls.__name__ != "BaseExtractor" and hasattr(cls, "extract"):
+                loaded_plugins.append(cls())
 
 
 SPLASH = r"""
@@ -173,14 +187,17 @@ def cmd_download(args):
     if args.search:
         mode_search(project, presets, category,
                     args.max_results, args.max_duration,
-                    args.sample_rate, args.bit_depth, args.dry_run)
+                    args.sample_rate, args.bit_depth, args.dry_run,
+                    browser=args.browser)
     elif args.batch:
         mode_batch(project, presets, category,
                    args.max_results, args.max_duration,
-                   args.sample_rate, args.bit_depth, args.dry_run)
+                   args.sample_rate, args.bit_depth, args.dry_run,
+                   browser=args.browser)
     elif args.url:
         mode_url(project, presets, args.url, category,
-                 args.sample_rate, args.bit_depth, args.dry_run)
+                 args.sample_rate, args.bit_depth, args.dry_run,
+                 browser=args.browser, stream_url=args.stream_url)
     else:
         print("ERROR: Specify --search, --batch, or --url <URL>")
         sys.exit(1)
@@ -216,6 +233,18 @@ def cmd_extract(args):
         sample_rate=args.sample_rate,
         bit_depth=args.bit_depth,
     )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Dataset command
+# ─────────────────────────────────────────────────────────────────────────────
+
+def cmd_dataset(args):
+    """Create a training dataset for TTS models."""
+    if args.audit_only:
+        audit_dataset(args.project, args.target, model_size=args.model)
+    else:
+        prepare_target(args.project, args.target, category=args.category, model_size=args.model)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -302,7 +331,7 @@ def cmd_status(args):
     milestones = []
     if len(manifest) >= 1: milestones.append("Preservation Started 🏺")
     if len(transcripts) >= 1: milestones.append("Voices Documented 📜")
-    if len(extractions_file.exists() and extractions_file.stat().st_size > 100): milestones.append("Knowledge Synthesized 🧠")
+    if extractions_file.exists() and extractions_file.stat().st_size > 100: milestones.append("Knowledge Synthesized 🧠")
     
     if milestones:
         console.print(f"\n  [bold magenta]✨ ARCHIVAL MILESTONES:[/]")
@@ -665,6 +694,10 @@ Examples:
                       help="Output audio format (default: wav)")
     p_dl.add_argument("--dry-run", action="store_true",
                       help="Preview search results without downloading")
+    p_dl.add_argument("--browser", type=str, default=None,
+                      help="Extract cookies from browser (e.g. 'chrome', 'firefox')")
+    p_dl.add_argument("--stream-url", type=str, default=None,
+                      help="Provide direct stream URL (for extractors that require it)")
     p_dl.set_defaults(func=cmd_download)
 
     # ── download (legacy alias) ──
@@ -681,6 +714,8 @@ Examples:
     p_dl_leg.add_argument("--bit-depth", type=int, choices=[16, 24, 32], default=16)
     p_dl_leg.add_argument("--output-format", default="wav")
     p_dl_leg.add_argument("--dry-run", action="store_true")
+    p_dl_leg.add_argument("--browser", type=str, default=None)
+    p_dl_leg.add_argument("--stream-url", type=str, default=None)
     p_dl_leg.set_defaults(func=cmd_download)
 
     # ── transcribe ──
@@ -736,6 +771,15 @@ Examples:
     p_ls = subparsers.add_parser("list", help="List all projects")
     p_ls.set_defaults(func=cmd_list)
 
+    # ── dataset ──
+    p_ds = subparsers.add_parser("dataset", help="Create a training dataset for voice cloning (Piper/GPT-SoVITS)")
+    p_ds.add_argument("--project", "-p", required=True, help="Project name")
+    p_ds.add_argument("--target", "-t", required=True, help="Name of the person/target (e.g. 'marcus')")
+    p_ds.add_argument("--category", "-c", help="Source category to pull from")
+    p_ds.add_argument("--model", default="medium", help="Whisper model for audit")
+    p_ds.add_argument("--audit-only", action="store_true", help="Skip slicing, just re-audit existing wavs")
+    p_ds.set_defaults(func=cmd_dataset)
+
     args = parser.parse_args()
     if not args.command:
         parser.print_help()
@@ -743,10 +787,10 @@ Examples:
 
     # Global Disclaimer & Splash
     print(SPLASH)
-    print(f"{'─' * 70}")
+    print(f"{'-' * 70}")
     print("  NOTICE: Aural Archive is for personal and research use with content")
     print("  you have the legal right to access. Respect all copyrights.")
-    print(f"{'─' * 70}")
+    print(f"{'-' * 70}")
 
     args.func(args)
 

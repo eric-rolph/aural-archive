@@ -1,18 +1,6 @@
-# Aural Archive License
+MIT License
 
-The Aural Archive software is licensed under the MIT License (see below).
-
-## 🏺 Ethical Archival Research Notice
-This tool is provided for use in structured archival research, qualitative media studies, and sonic exploration. Users are encouraged to:
-1. **Respect Source Integrity**: Maintain original metadata and provenance.
-2. **Abide by Fair Use**: Use findings for research, education, and commentary.
-3. **Protect Rights**: Only acquire content for which you have legal access or permission.
-
----
-
-## MIT License
-
-Copyright (c) 2026 Archive Contributors
+Copyright (c) 2026 Eric Rolph and Aural Archive Contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

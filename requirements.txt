@@ -1,7 +1,8 @@
 yt-dlp
+faster-whisper
 openai-whisper
 youtube-transcript-api
-google-generativeai
+google-genai
 python-dotenv
 torch
 setuptools-rust

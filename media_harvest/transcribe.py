@@ -3,10 +3,12 @@ Aural Archive — Transcription Module
 ======================================
 Generates time-coded transcripts for captured audio files using:
   1. Automated captions (repository-provided, if available)
-  2. OpenAI Whisper (local, robust fallback)
+  2. faster-whisper (CTranslate2 + Silero VAD, CUDA-accelerated default) or
+     OpenAI Whisper (local fallback)
   3. Google Gemini visual transcription (for video scene context)
 """
 
+import importlib.util
 import json
 import os
 import sys
@@ -19,11 +21,53 @@ from .utils import get_video_id
 
 # Lazy imports — these are heavy dependencies
 _whisper = None
+_faster_whisper = None
 _genai = None
+_genai_types = None
 _yt_transcript_api = None
+_dll_dirs_registered = False
+_registered_dll_handles = []
+
+
+def _register_torch_cuda_dlls():
+    """Ensure PyTorch / NVIDIA CUDA runtime DLLs are discoverable by CTranslate2 on Windows."""
+    global _dll_dirs_registered
+    if _dll_dirs_registered or sys.platform != "win32":
+        _dll_dirs_registered = True
+        return
+
+    candidate_dirs = []
+    try:
+        import torch
+        torch_lib = Path(torch.__file__).resolve().parent / "lib"
+        if torch_lib.is_dir():
+            candidate_dirs.append(torch_lib)
+        site_packages = Path(torch.__file__).resolve().parent.parent
+        nvidia_dir = site_packages / "nvidia"
+        if nvidia_dir.is_dir():
+            for bin_dir in nvidia_dir.glob("*/bin"):
+                if bin_dir.is_dir():
+                    candidate_dirs.append(bin_dir)
+    except ImportError:
+        pass
+
+    current_path = os.environ.get("PATH", "")
+    for d in candidate_dirs:
+        d_str = str(d)
+        if hasattr(os, "add_dll_directory"):
+            try:
+                _registered_dll_handles.append(os.add_dll_directory(d_str))
+            except OSError:
+                pass
+        if d_str not in current_path:
+            current_path = d_str + os.pathsep + current_path
+
+    os.environ["PATH"] = current_path
+    _dll_dirs_registered = True
 
 
 def _get_whisper():
+    """Lazy-load openai-whisper (also used by media_harvest.dataset)."""
     global _whisper
     if _whisper is None:
         try:
@@ -36,22 +80,42 @@ def _get_whisper():
     return _whisper
 
 
+def _get_faster_whisper():
+    """Lazy-load faster-whisper after registering CUDA DLL directories."""
+    global _faster_whisper
+    if _faster_whisper is None:
+        _register_torch_cuda_dlls()
+        try:
+            from faster_whisper import WhisperModel
+            _faster_whisper = WhisperModel
+        except ImportError:
+            print("ERROR: faster-whisper not installed.")
+            print("  pip install faster-whisper")
+            sys.exit(1)
+    return _faster_whisper
+
+
 def _get_genai():
-    global _genai
+    """Lazy-load google-genai client and types configured for v1beta."""
+    global _genai, _genai_types
     if _genai is None:
         try:
-            import google.generativeai as genai
+            from google import genai
+            from google.genai import types
             api_key = os.getenv("GEMINI_API_KEY")
             if not api_key:
                 print("ERROR: GEMINI_API_KEY not set in .env")
                 sys.exit(1)
-            genai.configure(api_key=api_key)
-            _genai = genai
+            _genai = genai.Client(
+                api_key=api_key,
+                http_options=types.HttpOptions(api_version="v1beta"),
+            )
+            _genai_types = types
         except ImportError:
-            print("ERROR: google-generativeai not installed.")
-            print("  pip install google-generativeai")
+            print("ERROR: google-genai not installed.")
+            print("  pip install google-genai")
             sys.exit(1)
-    return _genai
+    return _genai, _genai_types
 
 
 def _get_youtube_transcript_api():
@@ -63,6 +127,130 @@ def _get_youtube_transcript_api():
         except ImportError:
             _yt_transcript_api = False  # Mark as unavailable, not None
     return _yt_transcript_api if _yt_transcript_api is not False else None
+
+
+def _resolve_backend(backend: str) -> str:
+    """Resolve 'auto' to 'faster-whisper' when installed, else 'whisper'."""
+    if backend == "auto":
+        if importlib.util.find_spec("faster_whisper") is not None:
+            return "faster-whisper"
+        return "whisper"
+    return backend
+
+
+def _normalize_model_name(model_size: str, backend: str) -> str:
+    """Map model aliases consistently between faster-whisper and openai-whisper."""
+    if backend == "faster-whisper":
+        return "large-v3-turbo" if model_size == "turbo" else model_size
+    if backend == "whisper":
+        return "turbo" if model_size == "large-v3-turbo" else model_size
+    return model_size
+
+
+def _has_cuda() -> bool:
+    """Check CUDA availability via PyTorch or CTranslate2."""
+    try:
+        import torch
+        if torch.cuda.is_available():
+            return True
+    except ImportError:
+        pass
+    try:
+        import ctranslate2
+        return ctranslate2.get_cuda_device_count() > 0
+    except Exception:
+        return False
+
+
+def _ensure_ffmpeg_on_path():
+    """Prepend configured ffmpeg directory to PATH for audio decoding."""
+    ffmpeg = config.get_ffmpeg()
+    if ffmpeg:
+        ffmpeg_dir = str(Path(ffmpeg).parent)
+        if ffmpeg_dir not in os.environ.get("PATH", ""):
+            os.environ["PATH"] = ffmpeg_dir + os.pathsep + os.environ.get("PATH", "")
+
+
+def _load_asr_model(model_size: str, backend: str = "auto"):
+    """Load the ASR model and return (model, resolved_backend, normalized_model_name, device_label)."""
+    resolved_backend = _resolve_backend(backend)
+    norm_model = _normalize_model_name(model_size, resolved_backend)
+    use_cuda = _has_cuda()
+
+    if resolved_backend == "faster-whisper":
+        WhisperModel = _get_faster_whisper()
+        device = "cuda" if use_cuda else "cpu"
+        compute_type = "float16" if use_cuda else "int8"
+        model = WhisperModel(norm_model, device=device, compute_type=compute_type)
+        return model, resolved_backend, norm_model, f"{device}:{compute_type}"
+
+    whisper = _get_whisper()
+    device = "cuda" if use_cuda else "cpu"
+    model = whisper.load_model(norm_model, device=device)
+    return model, resolved_backend, norm_model, device
+
+
+def _run_asr(
+    model,
+    resolved_backend: str,
+    audio_path: str | Path,
+    initial_prompt: str | None = None,
+    language: str | None = None,
+    vad_filter: bool = True,
+) -> tuple[str, list[dict], str]:
+    """Run transcription on a single audio file and return (text, segments, language)."""
+    if resolved_backend == "faster-whisper":
+        kwargs = {
+            "beam_size": 5,
+            "vad_filter": vad_filter,
+            "condition_on_previous_text": False,
+            "temperature": 0.0,
+        }
+        if initial_prompt:
+            kwargs["initial_prompt"] = initial_prompt
+        if language:
+            kwargs["language"] = language
+
+        raw_segments, info = model.transcribe(str(audio_path), **kwargs)
+        segments = []
+        text_parts = []
+        for seg in raw_segments:
+            seg_text = seg.text.strip()
+            if seg_text:
+                text_parts.append(seg_text)
+            segments.append({
+                "start": round(float(seg.start), 2),
+                "end": round(float(seg.end), 2),
+                "text": seg_text,
+            })
+        return " ".join(text_parts).strip(), segments, getattr(info, "language", "unknown")
+
+    # openai-whisper fallback
+    kwargs = {
+        "verbose": False,
+        "condition_on_previous_text": False,
+        "temperature": 0.0,
+        "no_speech_threshold": 0.6,
+        "compression_ratio_threshold": 2.4,
+        "logprob_threshold": -1.0,
+    }
+    if initial_prompt:
+        kwargs["initial_prompt"] = initial_prompt
+    if language:
+        kwargs["language"] = language
+
+    result = model.transcribe(str(audio_path), **kwargs)
+    text = result["text"].strip()
+    detected_lang = result.get("language", "unknown")
+    segments = [
+        {
+            "start": round(seg["start"], 2),
+            "end": round(seg["end"], 2),
+            "text": seg["text"].strip(),
+        }
+        for seg in result.get("segments", [])
+    ]
+    return text, segments, detected_lang
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -80,7 +268,7 @@ def transcribe_from_captions(url: str) -> str | None:
         return None
 
     try:
-        transcript_list = api.list_transcripts(video_id)
+        transcript_list = api().list(video_id)
         try:
             transcript = transcript_list.find_transcript(["en"])
         except Exception:
@@ -90,96 +278,105 @@ def transcribe_from_captions(url: str) -> str | None:
                 return None
 
         result = transcript.fetch()
-        return " ".join(line["text"] for line in result)
+        return " ".join(
+            (line["text"] if isinstance(line, dict) else line.text)
+            for line in result
+        )
     except Exception:
         return None
 
 
-def transcribe_with_whisper(audio_path: str, model_size: str = "base", diarize: bool = False) -> dict:
+def transcribe_with_whisper(
+    audio_path: str,
+    model_size: str = "large-v3-turbo",
+    diarize: bool = False,
+    backend: str = "auto",
+    initial_prompt: str | None = None,
+    language: str | None = None,
+    vad_filter: bool = True,
+) -> dict:
     """
-    Transcribe an audio file using local Whisper model.
+    Transcribe a single audio file using faster-whisper (default) or openai-whisper.
     Optional diarization support (experimental).
     """
-    whisper = _get_whisper()
-
     if diarize:
         print("  ⚠️  Diarization is currently an experimental feature and requires pyannote.audio")
-        # Placeholder for future integration:
-        # 1. Fetch RTTM from pyannote
-        # 2. Align with Whisper segments
 
-    # Ensure ffmpeg is on PATH for Whisper
-    ffmpeg_dir = str(Path(config.get_ffmpeg()).parent)
-    os.environ["PATH"] = ffmpeg_dir + os.pathsep + os.environ.get("PATH", "")
+    _ensure_ffmpeg_on_path()
 
     print(f"  🎙  Transcribing: {Path(audio_path).name}")
     start = time.time()
 
-    model = whisper.load_model(model_size)
-    result = model.transcribe(
-        str(audio_path),
-        verbose=False,
-        initial_prompt="A documentary film with environmental sounds and multi-language speech including English and Hindi.",
-        condition_on_previous_text=False,
-        temperature=0.0
+    model, resolved_backend, norm_model, device_label = _load_asr_model(model_size, backend)
+    text, segments, detected_lang = _run_asr(
+        model,
+        resolved_backend,
+        audio_path,
+        initial_prompt=initial_prompt,
+        language=language,
+        vad_filter=vad_filter,
     )
 
     elapsed = time.time() - start
-    text = result["text"].strip()
-    language = result.get("language", "unknown")
 
-    segments = []
-    for seg in result.get("segments", []):
-        segments.append({
-            "start": round(seg["start"], 2),
-            "end": round(seg["end"], 2),
-            "text": seg["text"].strip(),
-        })
-
-    print(f"  ✓  Done ({elapsed:.1f}s) — {len(text)} chars, language: {language}")
+    print(f"  ✓  Done ({elapsed:.1f}s) — {len(text)} chars, language: {detected_lang} [{resolved_backend}/{norm_model} @ {device_label}]")
     if text:
         preview = text[:120] + ("..." if len(text) > 120 else "")
         print(f'     Preview: "{preview}"')
 
     return {
         "text": text,
-        "language": language,
+        "language": detected_lang,
         "segments": segments,
+        "backend": resolved_backend,
+        "whisper_model": norm_model,
+        "vad_filter": vad_filter if resolved_backend == "faster-whisper" else False,
         "processing_seconds": round(elapsed, 2),
     }
 
 
-def transcribe_video_visual(video_path: str) -> str:
-    """Upload video to Gemini and generate a visual/script-style transcript."""
-    genai = _get_genai()
+def transcribe_video_visual(video_path: str, model_name: str = "gemini-flash-latest") -> str:
+    """Upload video to Gemini using google-genai and generate a visual/script-style transcript."""
+    client, types = _get_genai()
 
     print(f"  📹  Uploading video to Gemini: {video_path}...")
-    video_file = genai.upload_file(path=video_path, mime_type="video/mp4")
+    video_file = client.files.upload(file=video_path)
     print(f"  File uploaded: {video_file.name}")
 
-    # Wait for processing
-    while video_file.state.name == "PROCESSING":
-        print(".", end="", flush=True)
-        time.sleep(2)
-        video_file = genai.get_file(video_file.name)
+    try:
+        while True:
+            state_obj = video_file.state
+            state_name = getattr(state_obj, "name", str(state_obj)).upper()
+            if state_name == "PROCESSING":
+                print(".", end="", flush=True)
+                time.sleep(5)
+                video_file = client.files.get(name=video_file.name)
+            elif state_name == "ACTIVE":
+                break
+            else:
+                raise Exception(f"Video processing failed with state: {state_name}")
 
-    if video_file.state.name == "FAILED":
-        raise Exception("Video processing failed.")
+        print("\n  Generating visual transcript...")
+        prompt = (
+            "Watch this video and create a detailed transcript. "
+            "Format it like a movie script. "
+            "Include visual scene descriptions (scene headings, action lines) "
+            "describing the setting, characters, and actions. "
+            "Interleave the spoken dialogue with these visual descriptions clearly. "
+            "Use timestamps for major scene changes if possible."
+        )
 
-    print("\n  Generating visual transcript...")
-    model = genai.GenerativeModel(model_name="gemini-flash-latest")
-
-    prompt = (
-        "Watch this video and create a detailed transcript. "
-        "Format it like a movie script. "
-        "Include visual scene descriptions (scene headings, action lines) "
-        "describing the setting, characters, and actions. "
-        "Interleave the spoken dialogue with these visual descriptions clearly. "
-        "Use timestamps for major scene changes if possible."
-    )
-
-    response = model.generate_content([video_file, prompt])
-    return response.text
+        response = client.models.generate_content(
+            model=model_name,
+            contents=[video_file, prompt],
+            config=types.GenerateContentConfig(max_output_tokens=65536),
+        )
+        return response.text
+    finally:
+        try:
+            client.files.delete(name=video_file.name)
+        except Exception:
+            pass
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -226,32 +423,38 @@ def collect_audio_files(project: str, category: str | None = None) -> list[Path]
     return files
 
 
-def batch_transcribe(project: str, model_size: str = "base",
-                     category: str | None = None, force: bool = False):
-    """Transcribe all audio files in a project using Whisper."""
+def batch_transcribe(
+    project: str,
+    model_size: str = "large-v3-turbo",
+    category: str | None = None,
+    force: bool = False,
+    backend: str = "auto",
+    initial_prompt: str | None = None,
+    language: str | None = None,
+    vad_filter: bool = True,
+):
+    """Transcribe all audio files in a project using faster-whisper or openai-whisper."""
     audio_files = collect_audio_files(project, category)
     if not audio_files:
         print("No audio files found. Run 'download' (capture) first.")
         return
 
     output_dir = config.get_project_output_dir(project)
+    resolved_backend = _resolve_backend(backend)
+    norm_model = _normalize_model_name(model_size, resolved_backend)
+    vad_active = vad_filter if resolved_backend == "faster-whisper" else False
 
     print("=" * 70)
     print(f"  Aural Archive — TRANSCRIPTION")
     print(f"  Project: {project}")
-    print(f"  Model: whisper-{model_size}  |  Files: {len(audio_files)}")
+    print(f"  Backend: {resolved_backend}  |  Model: {norm_model}  |  VAD: {vad_active}  |  Files: {len(audio_files)}")
     print("=" * 70)
 
-    # Load Whisper model once
-    whisper = _get_whisper()
-    print(f"\n  Loading Whisper '{model_size}' model...")
+    _ensure_ffmpeg_on_path()
 
-    # Ensure ffmpeg is on PATH
-    ffmpeg_dir = str(Path(config.get_ffmpeg()).parent)
-    os.environ["PATH"] = ffmpeg_dir + os.pathsep + os.environ.get("PATH", "")
-
-    model = whisper.load_model(model_size)
-    print(f"  ✓  Model loaded.\n")
+    print(f"\n  Loading {resolved_backend} '{norm_model}' model...")
+    model, resolved_backend, norm_model, device_label = _load_asr_model(model_size, backend)
+    print(f"  ✓  Model loaded ({device_label}).\n")
 
     transcripts = load_transcripts(project)
     total_start = time.time()
@@ -272,26 +475,17 @@ def batch_transcribe(project: str, model_size: str = "base",
         # Transcribe
         print(f"  🎙  Transcribing: {audio_path.name}")
         start = time.time()
-        result = model.transcribe(
-            str(audio_path),
-            verbose=False,
-            initial_prompt="A documentary film with environmental sounds and multi-language speech including English and Hindi.",
-            condition_on_previous_text=False,
-            temperature=0.0
+        text, segments, detected_lang = _run_asr(
+            model,
+            resolved_backend,
+            audio_path,
+            initial_prompt=initial_prompt,
+            language=language,
+            vad_filter=vad_filter,
         )
         elapsed = time.time() - start
 
-        text = result["text"].strip()
-        language = result.get("language", "unknown")
-        segments = []
-        for seg in result.get("segments", []):
-            segments.append({
-                "start": round(seg["start"], 2),
-                "end": round(seg["end"], 2),
-                "text": seg["text"].strip(),
-            })
-
-        print(f"  ✓  Done ({elapsed:.1f}s) — {len(text)} chars, language: {language}")
+        print(f"  ✓  Done ({elapsed:.1f}s) — {len(text)} chars, {len(segments)} segments, language: {detected_lang}")
         if text:
             preview = text[:120] + ("..." if len(text) > 120 else "")
             print(f'     Preview: "{preview}"')
@@ -300,8 +494,11 @@ def batch_transcribe(project: str, model_size: str = "base",
         with open(txt_path, "w", encoding="utf-8") as f:
             f.write(f"# Transcript: {audio_path.stem}\n")
             f.write(f"# Category: {category_name}\n")
-            f.write(f"# Model: whisper-{model_size}\n")
-            f.write(f"# Language: {language}\n")
+            f.write(f"# Backend: {resolved_backend} ({device_label})\n")
+            f.write(f"# Model: {norm_model}\n")
+            f.write(f"# VAD Filter: {vad_active}\n")
+            f.write(f"# Language: {detected_lang}\n")
+            f.write(f"# Processing Seconds: {elapsed:.2f}\n")
             f.write(f"# Generated: {datetime.now(timezone.utc).isoformat()}\n\n")
             f.write(text)
             f.write("\n\n# --- Timestamped Segments ---\n\n")
@@ -313,9 +510,12 @@ def batch_transcribe(project: str, model_size: str = "base",
             "file": rel_path,
             "category": category_name,
             "text": text,
-            "language": language,
+            "language": detected_lang,
             "segment_count": len(segments),
-            "whisper_model": model_size,
+            "backend": resolved_backend,
+            "whisper_model": norm_model,
+            "vad_filter": vad_active,
+            "processing_seconds": round(elapsed, 2),
             "transcribed_at": datetime.now(timezone.utc).isoformat(),
         }
         save_transcripts(project, transcripts)
@@ -326,7 +526,7 @@ def batch_transcribe(project: str, model_size: str = "base",
 
     print("=" * 70)
     print(f"  TRANSCRIPTION COMPLETE")
-    print(f"  Processed: {processed}  |  Skipped: {skipped}  |  Total time: {total_elapsed:.0f}s")
+    print(f"  Processed: {processed}  |  Skipped: {skipped}  |  Total time: {total_elapsed:.1f}s")
     print(f"  Individual transcripts: .txt files alongside each audio file")
     print(f"  Combined manifest: {config.get_project_transcripts_file(project)}")
     print("=" * 70)

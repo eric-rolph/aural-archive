@@ -219,6 +219,10 @@ def cmd_transcribe(args):
         model_size=args.model,
         category=args.category,
         force=args.force,
+        backend=args.backend,
+        initial_prompt=args.prompt,
+        language=args.language,
+        vad_filter=not args.no_vad,
     )
 
 
@@ -592,12 +596,26 @@ def cmd_doctor(args):
     else:
         table.add_row("Gemini API", "[yellow]⚠ OPTIONAL[/]", "Missing (Required for Vision Transcripts)")
 
-    # 4. Whisper
+    # 4. ASR Backends (faster-whisper + openai-whisper + CUDA)
+    cuda_info = "CPU"
     try:
-        import whisper
-        table.add_row("Whisper", "[green]✓ INSTALLED[/]", "Ready for local transcription")
+        import torch
+        if torch.cuda.is_available():
+            cuda_info = f"CUDA ({torch.cuda.get_device_name(0)})"
     except ImportError:
-        table.add_row("Whisper", "[red]✗ MISSING[/]", "Run 'pip install openai-whisper'")
+        pass
+
+    try:
+        import faster_whisper  # noqa: F401
+        table.add_row("faster-whisper", "[green]✓ INSTALLED[/]", f"Primary ASR backend ({cuda_info}, Silero VAD)")
+    except ImportError:
+        table.add_row("faster-whisper", "[yellow]⚠ MISSING[/]", "Recommended: 'pip install faster-whisper'")
+
+    try:
+        import whisper  # noqa: F401
+        table.add_row("openai-whisper", "[green]✓ INSTALLED[/]", f"Fallback / dataset audit ({cuda_info})")
+    except ImportError:
+        table.add_row("openai-whisper", "[red]✗ MISSING[/]", "Run 'pip install openai-whisper'")
 
     console.print()
     console.print(table)
@@ -719,11 +737,20 @@ Examples:
     p_dl_leg.set_defaults(func=cmd_download)
 
     # ── transcribe ──
-    p_tx = subparsers.add_parser("transcribe", help="Transcribe downloaded audio with Whisper")
+    p_tx = subparsers.add_parser("transcribe", help="Transcribe downloaded audio with faster-whisper / Whisper")
     p_tx.add_argument("--project", "-p", required=True, help="Project name")
-    p_tx.add_argument("--model", default="base",
-                      choices=["tiny", "base", "small", "medium", "large"],
-                      help="Whisper model size (default: base)")
+    p_tx.add_argument("--model", default="large-v3-turbo",
+                      choices=["tiny", "base", "small", "medium", "large", "large-v3", "large-v3-turbo", "turbo", "distil-large-v3"],
+                      help="Whisper model size (default: large-v3-turbo)")
+    p_tx.add_argument("--backend", default="auto",
+                      choices=["auto", "faster-whisper", "whisper"],
+                      help="ASR backend (default: auto -> faster-whisper if installed)")
+    p_tx.add_argument("--prompt", type=str, default=None,
+                      help="Optional vocabulary hint / initial prompt for domain terms")
+    p_tx.add_argument("--language", type=str, default=None,
+                      help="Optional ISO language code (e.g. 'en') to skip auto-detection")
+    p_tx.add_argument("--no-vad", action="store_true",
+                      help="Disable Silero VAD silence filtering (faster-whisper only)")
     p_tx.add_argument("--category", "-c", type=str, default=None,
                       help="Only transcribe a specific category")
     p_tx.add_argument("--force", action="store_true",

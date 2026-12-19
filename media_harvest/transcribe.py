@@ -394,8 +394,12 @@ def load_transcripts(project: str) -> dict:
 def save_transcripts(project: str, data: dict):
     transcripts_file = config.get_project_transcripts_file(project)
     transcripts_file.parent.mkdir(parents=True, exist_ok=True)
-    with open(transcripts_file, "w", encoding="utf-8") as f:
+    tmp_file = transcripts_file.with_suffix(".json.tmp")
+    with open(tmp_file, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp_file, transcripts_file)
 
 
 def collect_audio_files(project: str, category: str | None = None) -> list[Path]:

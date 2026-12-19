@@ -10,6 +10,7 @@ tracks job state via the SQLite journal for crash recovery.
 """
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -36,8 +37,12 @@ def load_manifest(project: str) -> list:
 def save_manifest(project: str, entries: list):
     manifest_file = config.get_project_manifest_file(project)
     manifest_file.parent.mkdir(parents=True, exist_ok=True)
-    with open(manifest_file, "w", encoding="utf-8") as f:
+    tmp_file = manifest_file.with_suffix(".json.tmp")
+    with open(tmp_file, "w", encoding="utf-8") as f:
         json.dump(entries, f, indent=2, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp_file, manifest_file)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -83,7 +88,7 @@ def yt_search(query: str, max_results: int = 5, max_duration: int = 600) -> list
         "--no-download",
         "--user-agent", headers["User-Agent"],
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+    result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=60)
     entries = []
     for line in result.stdout.strip().splitlines():
         if not line.strip():
